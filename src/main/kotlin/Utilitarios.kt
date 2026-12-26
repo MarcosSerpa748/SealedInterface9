@@ -11,27 +11,26 @@ object Utilitarios{
         }
         is CarrinhoUIEvents.InserirProduto ->{
             when(estado){
-                CarrinhoUIStates.Vazio -> CarrinhoUIStates.ComItens(mutableListOf(evento.produto),false,null)
-                is CarrinhoUIStates.ComItens -> CarrinhoUIStates.ComItens(estado.itens.plus(evento.produto),false,null)
+                CarrinhoUIStates.Vazio -> CarrinhoUIStates.ComItens(listOf(evento.produto),false,null)
+                is CarrinhoUIStates.ComItens -> CarrinhoUIStates.ComItens(estado.itens + evento.produto,estado.cupomAplicado,null)
                 is CarrinhoUIStates.PedidoConcluido,is CarrinhoUIStates.FinalizandoPedido -> estado
             }
         }
         is CarrinhoUIEvents.RetirarItem ->{
             when(estado){
                 is CarrinhoUIStates.ComItens ->{
-                    val itemEspecifico = estado.itens.get(evento.indicie)
+                    val itemEspecifico = estado.itens.firstOrNull{x -> x.id.equals(evento.id)}
 
-                    if (estado.itens.contains(itemEspecifico)){
-                        println("Item ${itemEspecifico.nome} removido da sua lista!")
-                        val novoEstado = CarrinhoUIStates.ComItens(estado.itens - itemEspecifico,estado.cupomAplicado,null)
-                        if (novoEstado.itens.isEmpty()){
+                    if (itemEspecifico == null){
+                        println("Não existe produtos na sua lista com o id:${evento.id}")
+                        estado
+                    }else{
+                        val novaLista = estado.itens - itemEspecifico
+                        if (novaLista.isEmpty()){
                             CarrinhoUIStates.Vazio
                         }else{
-                            novoEstado
+                            CarrinhoUIStates.ComItens(novaLista,estado.cupomAplicado,null)
                         }
-                    }else{
-                        println("Esse item não existe na sua lista!")
-                        estado
                     }
             }
                 CarrinhoUIStates.Vazio,is CarrinhoUIStates.FinalizandoPedido,is CarrinhoUIStates.PedidoConcluido -> estado
